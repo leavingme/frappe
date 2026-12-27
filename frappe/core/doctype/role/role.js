@@ -482,7 +482,12 @@ class DocumentsTab extends RoleTab {
 
 	transform(perms) {
 		return perms
-			.map((perm) => ({ ...perm, source: perm.parenttype ? "Standard" : "Custom" }))
+			.map((perm) => ({
+				...perm,
+				source: perm.parenttype ? "Standard" : "Custom",
+				parent_label: __(perm.parent),
+				source_label: perm.parenttype ? __("Standard") : __("Custom"),
+			}))
 			.sort(
 				(a, b) =>
 					a.parent.localeCompare(b.parent) || (a.permlevel || 0) - (b.permlevel || 0)
@@ -491,10 +496,10 @@ class DocumentsTab extends RoleTab {
 
 	columns() {
 		const cols = [
-			{ label: __("DocType"), fieldname: "parent" },
+			{ label: __("DocType"), fieldname: "parent_label" },
 			{
 				label: __("Type"),
-				fieldname: "source",
+				fieldname: "source_label",
 				type: "badge",
 				color: (row) => (row.source === "Custom" ? "blue" : "gray"),
 			},
@@ -714,6 +719,15 @@ class ReportsTab extends RoleAccessTab {
 		this.meta_fields = ["name", "module", "report_type", "ref_doctype", "is_standard"];
 	}
 
+	async get_data() {
+		const rows = await super.get_data();
+		return rows.map((row) => ({
+			...row,
+			report_label: row.is_standard === "Yes" ? __(row.name) : row.name,
+			module_label: row.module ? __(row.module) : "",
+		}));
+	}
+
 	report_route(row) {
 		if (row.report_type === "Report Builder") {
 			return ["List", row.ref_doctype, "Report", row.name];
@@ -752,11 +766,11 @@ class ReportsTab extends RoleAccessTab {
 			columns: [
 				{
 					label: __("Report"),
-					fieldname: "name",
+					fieldname: "report_label",
 					type: "link",
 					route: (row) => this.report_route(row),
 				},
-				{ label: __("Module"), fieldname: "module" },
+				{ label: __("Module"), fieldname: "module_label" },
 				can_edit && this.remove_action_column((row) => this.can_edit_report(row)),
 			].filter(Boolean),
 			get_data: () => this.get_data(),
